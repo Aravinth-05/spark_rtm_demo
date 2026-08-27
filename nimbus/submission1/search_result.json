@@ -1,0 +1,52 @@
+[
+  {
+    "experiment_id": "EXP-0000009",
+    "experiment_name": "Checkout variant_a [gen_z]",
+    "tested_cohort": "gen_z",
+    "tested_platform": "android",
+    "won": true,
+    "observed_lift": 0.0225,
+    "description": "Experiment on the checkout flow, variant_a , tested on gen_z / android . WON: lifted conversion by2.25 points. A proven variant to replicate for similar cohorts.",
+    "search_rank": 0.238697
+  },
+  {
+    "experiment_id": "EXP-0000060",
+    "experiment_name": "Checkout variant_b [gen_z]",
+    "tested_cohort": "gen_z",
+    "tested_platform": "android",
+    "won": true,
+    "observed_lift": 0.0212,
+    "description": "Experiment on the checkout flow, variant_b , tested on gen_z / android . WON: lifted conversion by2.12 points. A proven variant to replicate for similar cohorts.",
+    "search_rank": 0.238697
+  },
+  {
+    "experiment_id": "EXP-0000045",
+    "experiment_name": "Checkout variant_c [gen_z]",
+    "tested_cohort": "gen_z",
+    "tested_platform": "android",
+    "won": true,
+    "observed_lift": 0.0094,
+    "description": "Experiment on the checkout flow, variant_c , tested on gen_z / android . WON: lifted conversion by0.94 points. A proven variant to replicate for similar cohorts.",
+    "search_rank": 0.238697
+  },
+  {
+    "experiment_id": "EXP-0000047",
+    "experiment_name": "Checkout variant_a [gen_z]",
+    "tested_cohort": "gen_z",
+    "tested_platform": "web",
+    "won": false,
+    "observed_lift": 0.0003,
+    "description": "Experiment on the checkout flow, variant_a , tested on gen_z / web . Did not lift conversion; not recommended.",
+    "search_rank": 0.238697
+  },
+  {
+    "experiment_id": "EXP-0000020",
+    "experiment_name": "Checkout variant_b [gen_z]",
+    "tested_cohort": "gen_z",
+    "tested_platform": "android",
+    "won": true,
+    "observed_lift": 0.0084,
+    "description": "Experiment on the checkout flow, variant_b , tested on gen_z / android . WON: lifted conversion by0.84 points. A proven variant to replicate for similar cohorts.",
+    "search_rank": 0.238697
+  }
+]

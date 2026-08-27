@@ -1,0 +1,993 @@
+{
+  "datasets": [
+    {
+      "name": "ds_segments",
+      "displayName": "ds_segments",
+      "queryLines": [
+        "SELECT\n",
+        "  segment_id,\n",
+        "  cohort,\n",
+        "  platform,\n",
+        "  region,\n",
+        "  conv_band,\n",
+        "  conversion_rate,\n",
+        "  conversion_drop,\n",
+        "  mau,\n",
+        "  conversion_at_risk_usd\n",
+        "FROM\n",
+        "  aravinth_aug_ws_2_catalog.dev_aravinth_kalaiselvan_nimbus.gold_segment_position"
+      ]
+    },
+    {
+      "name": "ds_actions",
+      "displayName": "ds_actions",
+      "queryLines": [
+        "SELECT\n",
+        "  segment_id,\n",
+        "  recommended_action,\n",
+        "  predicted_conversion_lift,\n",
+        "  predicted_net_value_usd\n",
+        "FROM\n",
+        "  aravinth_aug_ws_2_catalog.dev_aravinth_kalaiselvan_nimbus.gold_action_recommendations"
+      ]
+    },
+    {
+      "name": "ds_conv",
+      "displayName": "ds_conv",
+      "queryLines": [
+        "SELECT\n",
+        "  cohort,\n",
+        "  platform,\n",
+        "  conv_band,\n",
+        "  region,\n",
+        "  MEASURE(`conversion_at_risk`) AS conversion_at_risk_usd,\n",
+        "  MEASURE(`total_mau`) AS total_mau,\n",
+        "  MEASURE(`avg_conversion`) AS avg_conversion,\n",
+        "  MEASURE(`sliding_count`) AS sliding_count,\n",
+        "  MEASURE(`atrisk_count`) AS atrisk_count,\n",
+        "  MEASURE(`segment_count`) AS segment_count\n",
+        "FROM\n",
+        "  aravinth_aug_ws_2_catalog.dev_aravinth_kalaiselvan_nimbus.mv_segment_conv\n",
+        "GROUP BY\n",
+        "  ALL"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "ac6b1f6a",
+      "displayName": "Growth",
+      "layout": [
+        {
+          "widget": {
+            "name": "title_growth",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Nimbus Growth\n",
+                "**Jordan Cole, VP Growth.** A checkout-flow change ~3 weeks ago landed unevenly — a cluster of Android/Gen-Z cohorts is sliding on conversion (red) while iOS holds. This dashboard tracks the conversion at risk and the fix."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_risk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "sum(conversion_at_risk_usd)",
+                      "expression": "SUM(`conversion_at_risk_usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Conversion at risk"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(conversion_at_risk_usd)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_sliding",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "sum(sliding_count)",
+                      "expression": "SUM(`sliding_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sliding segments"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(sliding_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_mau",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "sum(total_mau)",
+                      "expression": "SUM(`total_mau`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "MAU at risk"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_mau)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_avg_conv",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "avg(avg_conversion)",
+                      "expression": "AVG(`avg_conversion`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Avg conversion"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(avg_conversion)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "scatter_conv",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_segments",
+                  "fields": [
+                    {
+                      "name": "conv_band",
+                      "expression": "`conv_band`"
+                    },
+                    {
+                      "name": "mau",
+                      "expression": "`mau`"
+                    },
+                    {
+                      "name": "conversion_rate",
+                      "expression": "`conversion_rate`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Conversion vs cohort size (MAU)"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "mau",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "conversion_rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "conv_band",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "size": {
+                  "fieldName": "mau",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_platform_band",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "conv_band",
+                      "expression": "`conv_band`"
+                    },
+                    {
+                      "name": "platform",
+                      "expression": "`platform`"
+                    },
+                    {
+                      "name": "sum(sliding_count)",
+                      "expression": "SUM(`sliding_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sliding segments by platform & band"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "platform",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(sliding_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "conv_band",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_cohort_risk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "sum(conversion_at_risk_usd)",
+                      "expression": "SUM(`conversion_at_risk_usd`)"
+                    },
+                    {
+                      "name": "cohort",
+                      "expression": "`cohort`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Conversion at risk by cohort"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(conversion_at_risk_usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "cohort",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10,
+            "width": 6,
+            "height": 4
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "features",
+      "displayName": "Features",
+      "layout": [
+        {
+          "widget": {
+            "name": "title_features",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Features — what do we ship?\n",
+                "The worst-sliding cohorts, whether a proven experiment exists, and the model’s recommended feature with the conversion lift it captures."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "table_sliding",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_segments",
+                  "fields": [
+                    {
+                      "name": "segment_id",
+                      "expression": "`segment_id`"
+                    },
+                    {
+                      "name": "cohort",
+                      "expression": "`cohort`"
+                    },
+                    {
+                      "name": "platform",
+                      "expression": "`platform`"
+                    },
+                    {
+                      "name": "conversion_rate",
+                      "expression": "`conversion_rate`"
+                    },
+                    {
+                      "name": "conversion_drop",
+                      "expression": "`conversion_drop`"
+                    },
+                    {
+                      "name": "conversion_at_risk_usd",
+                      "expression": "`conversion_at_risk_usd`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`conv_band` IN ('sliding')"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Worst-sliding cohorts"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "segment_id"
+                  },
+                  {
+                    "fieldName": "cohort"
+                  },
+                  {
+                    "fieldName": "platform"
+                  },
+                  {
+                    "fieldName": "conversion_rate"
+                  },
+                  {
+                    "fieldName": "conversion_drop"
+                  },
+                  {
+                    "fieldName": "conversion_at_risk_usd"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_watch",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_segments",
+                  "fields": [
+                    {
+                      "name": "segment_id",
+                      "expression": "`segment_id`"
+                    },
+                    {
+                      "name": "cohort",
+                      "expression": "`cohort`"
+                    },
+                    {
+                      "name": "platform",
+                      "expression": "`platform`"
+                    },
+                    {
+                      "name": "conversion_rate",
+                      "expression": "`conversion_rate`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`conv_band` IN ('watch')"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Watch list"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "segment_id"
+                  },
+                  {
+                    "fieldName": "cohort"
+                  },
+                  {
+                    "fieldName": "platform"
+                  },
+                  {
+                    "fieldName": "conversion_rate"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_action_mix",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_actions",
+                  "fields": [
+                    {
+                      "name": "recommended_action",
+                      "expression": "`recommended_action`"
+                    },
+                    {
+                      "name": "count(recommended_action)",
+                      "expression": "COUNT(`recommended_action`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Recommended feature action (mix)"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "recommended_action",
+                  "displayName": "recommended_action",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "count(recommended_action)",
+                  "displayName": "recommended_action",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "recommended_action",
+                  "displayName": "recommended_action",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_net_value",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_actions",
+                  "fields": [
+                    {
+                      "name": "sum(predicted_net_value_usd)",
+                      "expression": "SUM(`predicted_net_value_usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total predicted net value"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(predicted_net_value_usd)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "table_recommendations",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_actions",
+                  "fields": [
+                    {
+                      "name": "segment_id",
+                      "expression": "`segment_id`"
+                    },
+                    {
+                      "name": "recommended_action",
+                      "expression": "`recommended_action`"
+                    },
+                    {
+                      "name": "predicted_conversion_lift",
+                      "expression": "`predicted_conversion_lift`"
+                    },
+                    {
+                      "name": "predicted_net_value_usd",
+                      "expression": "`predicted_net_value_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Feature recommendations"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "segment_id"
+                  },
+                  {
+                    "fieldName": "recommended_action"
+                  },
+                  {
+                    "fieldName": "predicted_conversion_lift"
+                  },
+                  {
+                    "fieldName": "predicted_net_value_usd"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_cohort",
+            "queries": [
+              {
+                "name": "dashboards/01f1a1e56a101b7fa9e2f2044e02cb9e/datasets/01f1a1e61d961108abe472d121f58982_cohort",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "cohort",
+                      "expression": "`cohort`"
+                    },
+                    {
+                      "name": "cohort_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Cohort"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "cohort",
+                    "queryName": "dashboards/01f1a1e56a101b7fa9e2f2044e02cb9e/datasets/01f1a1e61d961108abe472d121f58982_cohort"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_platform",
+            "queries": [
+              {
+                "name": "dashboards/01f1a1e56a101b7fa9e2f2044e02cb9e/datasets/01f1a1e61d961108abe472d121f58982_platform",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "platform",
+                      "expression": "`platform`"
+                    },
+                    {
+                      "name": "platform_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Platform"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "platform",
+                    "queryName": "dashboards/01f1a1e56a101b7fa9e2f2044e02cb9e/datasets/01f1a1e61d961108abe472d121f58982_platform"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_conv_band",
+            "queries": [
+              {
+                "name": "dashboards/01f1a1e56a101b7fa9e2f2044e02cb9e/datasets/01f1a1e61d961108abe472d121f58982_conv_band",
+                "query": {
+                  "datasetName": "ds_conv",
+                  "fields": [
+                    {
+                      "name": "conv_band",
+                      "expression": "`conv_band`"
+                    },
+                    {
+                      "name": "conv_band_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Conv band"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "conv_band",
+                    "queryName": "dashboards/01f1a1e56a101b7fa9e2f2044e02cb9e/datasets/01f1a1e61d961108abe472d121f58982_conv_band"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F5F7FB",
+        "dark": "#0F1419"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#161B22"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#161B22"
+      },
+      "fontColor": {
+        "light": "#1F2530",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#4F7CE3",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#094074",
+        "#3C6997",
+        "#5ADBFF",
+        "#FFB020",
+        "#E5484D"
+      ],
+      "widgetHeaderAlignment": "LEFT",
+      "visualizationColorMappings": [
+        {
+          "value": "sliding",
+          "color": "#E5484D"
+        },
+        {
+          "value": "watch",
+          "color": "#FFB020"
+        },
+        {
+          "value": "healthy",
+          "color": "#3C6997"
+        }
+      ]
+    },
+    "applyModeEnabled": false
+  }
+}

@@ -23,10 +23,10 @@ workspace:
 variables:
   catalog:
     description: Unity Catalog for the workshop data (must already exist / you can create it).
-    default: dbdemos_templates
+    default: aravinth_aug_ws_2_catalog
   schema:
     description: Schema for the demo tables + the raw_data volume (created by this bundle).
-    default: nimbus
+    default: dev_aravinth_kalaiselvan_nimbus
 
 resources:
   schemas:
@@ -42,6 +42,21 @@ resources:
       name: raw_data
       volume_type: MANAGED
       comment: "Raw parquet landing zone — generate_data.py writes here; the SDP silver you build reads it via read_files()."
+
+  pipelines:
+    nimbus_growth_360:
+      name: "[Workshop] Nimbus — Growth 360 pipeline"
+      catalog: ${var.catalog}
+      target: ${var.schema}
+      channel: CURRENT
+      serverless: true
+      development: true
+      configuration:
+        catalog: ${var.catalog}
+        schema: ${var.schema}
+      libraries:
+        - notebook:
+            path: ./transformation/nimbus_growth_360.py
 
   jobs:
     nimbus_setup:
