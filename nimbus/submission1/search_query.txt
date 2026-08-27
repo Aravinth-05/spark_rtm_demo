@@ -1,0 +1,4 @@
+Lakebase Search query: "checkout android gen_z proven variant"
+Index type: PostgreSQL GIN full-text search (tsvector) on app.experiments.description
+Table: app.experiments
+Column indexed: description (hypothesis + result, searchable text)
