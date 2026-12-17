@@ -1,0 +1,14 @@
+command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+env:
+  - name: KAFKA_BOOTSTRAP_SERVERS
+    value: ec2-34-216-207-183.us-west-2.compute.amazonaws.com:9093
+  - name: KAFKA_TOPIC
+    value: rtm-events-serverless-clean
+  - name: KAFKA_SASL_USERNAME
+    value: admin
+  - name: KAFKA_SASL_PASSWORD
+    valueFrom: kafka-serverless-password
+  - name: KAFKA_CA_PEM
+    valueFrom: broker-serverless-ca
+  - name: LAKEBASE_ENDPOINT
+    value: projects/postman-rtm-demo/branches/production/endpoints/primary

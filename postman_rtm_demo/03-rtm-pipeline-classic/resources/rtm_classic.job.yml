@@ -1,0 +1,37 @@
+# Job: Postman RTM demo on classic compute.
+# One RTM stream: Kafka rtm-events -> dedup -> native Lakebase sink
+# (format "postgresql", DBR 18.3+, upsert on event_id).
+resources:
+  jobs:
+    rtm_classic:
+      name: postman-rtm-classic
+      tasks:
+        - task_key: streams
+          notebook_task:
+            notebook_path: ../src/pipeline.py
+            base_parameters:
+              bootstrap_servers: ec2-44-250-168-56.us-west-2.compute.amazonaws.com:9093
+              topic_in: rtm-events
+              checkpoint_root: /Volumes/aravinth_classic_catalog/postman_rtm/checkpoints
+              truststore: /Volumes/aravinth_classic_catalog/postman_rtm/certs/broker-cert.pem
+              secret_scope: postman_rtm_demo
+              secret_key: kafka_admin_password
+              lakebase_endpoint: postman-rtm-demo.production
+              lakebase_table: public.events_dedup
+              lakebase_pg_user: aravinth.kalaiselvan@databricks.com
+          job_cluster_key: rtm_cluster
+      job_clusters:
+        - job_cluster_key: rtm_cluster
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            runtime_engine: STANDARD          # Photon OFF — required for RTM
+            data_security_mode: SINGLE_USER   # Dedicated access mode for RTM
+            node_type_id: c7i.4xlarge         # 16 vCPU; cheapest fit (Graviton is blocked on this workspace)
+            driver_node_type_id: c7i.2xlarge
+            num_workers: 1                    # fixed size; slots needed = 6 source + 6 dedup shuffle
+            aws_attributes:
+              availability: ON_DEMAND         # no spot for streaming
+            enable_elastic_disk: true         # c7i has no local disk
+            spark_conf:
+              spark.databricks.streaming.realTimeMode.enabled: "true"
+              spark.sql.shuffle.partitions: "6"

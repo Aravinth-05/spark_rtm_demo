@@ -1,0 +1,27 @@
+# Databricks App: event generator for the Postman RTM demo.
+# Produces game-style events to the Kafka topic rtm-events on the
+# 01-kafka-broker EC2 machine (see ../01-kafka-broker).
+resources:
+  apps:
+    loadgen:
+      name: ${var.app_name}
+      description: Event generator for the Postman RTM demo (Kafka rtm-events)
+      source_code_path: ../src
+      resources:
+        - name: kafka-admin-password
+          secret:
+            scope: postman_rtm_demo
+            key: kafka_admin_password
+            permission: READ
+        - name: broker-ca-pem
+          secret:
+            scope: postman_rtm_demo
+            key: broker_ca_pem
+            permission: READ
+        # auto-injects PGHOST/PGDATABASE/PGUSER/PGPASSWORD/PGPORT so the app
+        # can poll public.events_dedup for live ingest metrics
+        - name: lakebase
+          postgres:
+            branch: projects/postman-rtm-demo/branches/production
+            database: projects/postman-rtm-demo/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE

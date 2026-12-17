@@ -1,0 +1,14 @@
+# NEVER share these — live credentials
+.secrets/
+**/state.env
+**/.databricks/
+
+# python
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# os
+.DS_Store

@@ -1,0 +1,52 @@
+# 04 — Postman RTM demo, serverless leg (Spark Declarative Pipelines on RTM).
+#
+# One real-time flow: Kafka rtm-events -> dropDuplicates(event_id) -> Kafka
+# rtm-events-serverless-clean. Kafka is the ONLY RTM sink in SDP; the Lakebase
+# write happens in the separate writer service (06).
+#
+# Gotcha carried from the old POC: DAB `mode: development` DROPS
+# `continuous: true` and the pipeline then loops empty updates — so this
+# bundle deliberately has no development mode on its target.
+
+bundle:
+  name: postman-rtm-serverless
+
+variables:
+  kafka_bootstrap:
+    description: "Source broker (01, classic leg) bootstrap host:port"
+    default: ec2-44-250-168-56.us-west-2.compute.amazonaws.com:9093
+  sink_bootstrap:
+    description: "Sink broker (05, dedicated serverless broker) bootstrap host:port"
+    default: ec2-34-216-207-183.us-west-2.compute.amazonaws.com:9093
+  sink_topic:
+    description: "Clean output topic for the deduped events"
+    default: rtm-events-serverless-clean
+  source_topic:
+    description: "Input topic produced by the 02 app"
+    default: rtm-events
+
+targets:
+  dev:
+    default: true
+    # NO `mode: development` — it strips continuous: true from the pipeline.
+    workspace:
+      profile: fevm-aravinth-classic
+
+resources:
+  pipelines:
+    serverless_rtm:
+      name: postman-rtm-serverless
+      serverless: true
+      continuous: true
+      channel: PREVIEW
+      catalog: aravinth_classic_catalog
+      schema: postman_rtm
+      libraries:
+        - glob:
+            include: transformations/**
+      configuration:
+        spark.databricks.streaming.realTimeMode.enabled: "true"
+        postman_rtm.kafka_bootstrap: ${var.kafka_bootstrap}
+        postman_rtm.sink_bootstrap: ${var.sink_bootstrap}
+        postman_rtm.source_topic: ${var.source_topic}
+        postman_rtm.sink_topic: ${var.sink_topic}

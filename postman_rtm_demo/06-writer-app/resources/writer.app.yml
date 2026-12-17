@@ -1,0 +1,25 @@
+# Databricks App: Lakebase writer for the serverless leg (06).
+# Consumes rtm-events-serverless-clean from the 05 broker and lands rows in
+# Lakebase (us-east-1, same region) with single-statement batches.
+resources:
+  apps:
+    writer:
+      name: ${var.app_name}
+      description: Postman RTM serverless-leg writer (Kafka -> Lakebase)
+      source_code_path: ../src
+      resources:
+        - name: kafka-serverless-password
+          secret:
+            scope: postman_rtm_demo
+            key: serverless_kafka_admin_password
+            permission: READ
+        - name: broker-serverless-ca
+          secret:
+            scope: postman_rtm_demo
+            key: serverless_broker_ca_pem
+            permission: READ
+        - name: lakebase
+          postgres:
+            branch: projects/postman-rtm-demo/branches/production
+            database: projects/postman-rtm-demo/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE

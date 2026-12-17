@@ -1,0 +1,12 @@
+bundle:
+  name: postman-rtm-classic
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      profile: fevm-aravinth-classic
