@@ -1,5 +1,0 @@
-Business question: Which sliding segments have a proven feature fix available, 
-and what is the total annualised conversion revenue they put at risk?
-
-This answers Jordan Cole (VP Growth)'s key question: "Where is the conversion bleeding
-and do we have a proven fix ready to ship?"

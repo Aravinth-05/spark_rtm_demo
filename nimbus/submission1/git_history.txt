@@ -1,5 +1,0 @@
-*   2d537c7 (HEAD -> master) Merge build-1-lakebase: promote Lakebase dev branch to main
-|\  
-| * 02d22ff (build-1-lakebase) Build 1: Lakebase setup — schema, sync, search, dev branch
-|/  
-* 17b0c91 init commit
