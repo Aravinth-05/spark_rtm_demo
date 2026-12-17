@@ -1,5 +1,5 @@
 # Databricks notebook source
-# Postman RTM demo — classic-compute pipeline, direct Lakebase sink
+# Postman RTM demo — classic-compute pipeline
 #
 # One Real-Time Mode stream:
 #
@@ -9,16 +9,12 @@
 #     -> native Lakebase sink (format "postgresql", DBR 18.3+)
 #        upsert into public.events_dedup ON CONFLICT (event_id)
 #
-# No clean-Kafka hop, no Delta table, no synced-table pipeline: the RTM
-# stream writes straight into Lakebase Postgres. Upsert is idempotent, which
-# covers RTM's at-least-once sink semantics.
+# The sink is idempotent, which covers RTM's at-least-once semantics:
+# the same row may be written twice on restart; the final state is the same.
 
 from pyspark.sql import functions as F
 from pyspark.sql.types import (IntegerType, LongType, StringType, StructField,
                                StructType)
-import json
-import threading
-import time
 
 # ---- parameters ----------------------------------------------------------
 def w(name, default):
@@ -73,120 +69,20 @@ deduped = (spark.readStream.format("kafka")
 
 # Native Lakebase sink: workspace-managed auth, upserts via the table's
 # PRIMARY KEY (event_id), batchinterval kept low for demo latency.
-rtm_query = (deduped
+# Checkpoint v2: v1 was corrupted by concurrent streams; do not reuse.
+query = (deduped
     .writeStream
     .format("postgresql")
     .outputMode("update")                    # RTM requires update mode
     .option("endpoint", LB_ENDPOINT)         # project.branch -> primary RW endpoint
     .option("dbtable", LB_TABLE)
     .option("batchinterval", "100 milliseconds")
-    .option("checkpointLocation", f"{CKPT_ROOT}/rtm_lakebase_v2")   # v1 corrupted 2026-12-17 by zombie concurrent streams
-    .trigger(realTime="1 minute")            # RTM long-batch interval (1 min for demo metrics)
+    .option("checkpointLocation", f"{CKPT_ROOT}/rtm_lakebase_v2")
+    .trigger(realTime="1 minute")            # RTM long-batch interval
     .start()
 )
 
-# ---- demo observability: print + persist RTM latency metrics every 15 s ----
-# Rows go to public.rtm_metrics in Lakebase so the 02-app can show RTM-side
-# latency tiles. psycopg2 is driver-only here (the sink itself is native).
-import subprocess, sys
-# psycopg2 for the metrics insert (driver only). No SDK dependency: the SDK
-# bundled with DBR 18 is 0.67 and has no w.postgres module — instead we call
-# POST /api/2.0/postgres/credentials directly with the bundled Config's auth.
-_r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--user",
-                     "psycopg2-binary"],
-                    check=False, capture_output=True, text=True)
-if _r.returncode != 0:
-    print("[deps] pip install failed:", _r.stdout[-500:], _r.stderr[-500:], flush=True)
-import site
-site.addsitedir(site.getusersitepackages())
+print("stream started:", query.id, "| spark", spark.version, flush=True)
 
-import urllib.request
-
-_LB_PG_HOST = w("lakebase_pg_host", "ep-winter-mud-d2jy4f8c.database.us-east-1.cloud.databricks.com")
-_LB_EP_PATH = w("lakebase_endpoint_path",
-                "projects/postman-rtm-demo/branches/production/endpoints/primary")
-_LB_PG_USER = w("lakebase_pg_user", "aravinth.kalaiselvan@databricks.com")
-
-_minted = {"token": None, "at": 0.0}
-
-def _lb_token():
-    if time.time() - _minted["at"] > 3000 or not _minted["token"]:
-        from databricks.sdk.core import Config     # bundled 0.67 — auth only
-        cfg = Config()
-        req = urllib.request.Request(
-            cfg.host.rstrip("/") + "/api/2.0/postgres/credentials",
-            data=json.dumps({"endpoint": _LB_EP_PATH}).encode(),
-            headers={"Content-Type": "application/json", **cfg.authenticate()},
-            method="POST")
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            _minted["token"] = json.loads(resp.read())["token"]
-        _minted["at"] = time.time()
-    return _minted["token"]
-
-def _pg_conn():
-    import psycopg2
-    return psycopg2.connect(host=_LB_PG_HOST, dbname="databricks_postgres",
-                            user=_LB_PG_USER, password=_lb_token(),
-                            sslmode="require", connect_timeout=5)
-
-def _metrics_insert(batch, progress):
-    # This runtime has no progress["latencies"] — latency lives in
-    # sink.metrics.flush_ms (JSON string of percentiles) and source metrics.
-    def pctile(metrics, name, q):
-        raw = (metrics or {}).get(name)
-        if not raw:
-            return None
-        try:
-            v = json.loads(raw).get(q)
-            return v if isinstance(v, (int, float)) else None
-        except (ValueError, TypeError):
-            return None
-
-    sink_m = (progress.get("sink") or {}).get("metrics") or {}
-    src_m = ((progress.get("sources") or [{}])[0]).get("metrics") or {}
-    state0 = ((progress.get("stateOperators") or [{}])[0]) or {}
-    state_custom = state0.get("customMetrics") or {}
-    try:
-        conn = _pg_conn()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "INSERT INTO public.rtm_metrics "
-                    "(batch, input_rps, flush_p50_ms, flush_p99_ms, get_conn_p99_ms, "
-                    " offsets_behind, state_rows, dropped_dupes, raw) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (batch, progress.get("inputRowsPerSecond"),
-                     pctile(sink_m, "flush_ms", "P50"),
-                     pctile(sink_m, "flush_ms", "P99"),
-                     pctile(sink_m, "get_connection_ms", "P99"),
-                     float(src_m.get("avgOffsetsBehindLatest") or 0),
-                     state0.get("numRowsTotal"),
-                     state_custom.get("numDroppedDuplicateRows"),
-                     json.dumps(sink_m, default=str)[:1900]))
-            conn.commit()
-        finally:
-            conn.close()
-    except Exception as e:
-        print(f"[rtm_metrics] insert failed (stream unaffected): {e}", flush=True)
-
-def progress_logger():
-    while True:
-        time.sleep(15)
-        p = rtm_query.lastProgress
-        if not p:
-            continue
-        sink_m = (p.get("sink") or {}).get("metrics") or {}
-        flush = sink_m.get("flush_ms")
-        print(f"[rtm_dedup] batch={p.get('batchId')} "
-              f"in={p.get('inputRowsPerSecond')} r/s flush_ms={flush}", flush=True)
-        _metrics_insert(p.get("batchId"), p)
-
-threading.Thread(target=progress_logger, daemon=True).start()
-
-print("stream started:", json.dumps({"rtm_dedup_lakebase": rtm_query.id}),
-      "| spark", spark.version, flush=True)
-
-# Always await: the cell must stay alive — when a notebook cell finishes, the
-# progress-logger thread dies with it (the JVM stream itself survives, but its
-# metrics stop). Cancelling the cell is also how you stop the stream.
-rtm_query.awaitTermination()
+# keep the cell alive — stopping/cancelling the cell stops the stream
+query.awaitTermination()
